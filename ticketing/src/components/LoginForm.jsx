@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import axios from 'axios';
+import { Link } from 'react-router-dom';
+
+function LoginForm({ onClose }) {
+  const [formData, setFormData] = useState({
+    email: '',
+    password: ''
+  });
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const response = await axios.post('http://localhost:8000/api/login', formData);
+      
+      // Store the token in localStorage or context
+      localStorage.setItem('auth_token', response.data.token);
+      
+      // Redirect or handle successful login
+      window.location.href = '/dashboard';
+      
+    } catch (err) {
+      if (err.response) {
+        setError(err.response.data.message || 'Login failed');
+      } else if (err.request) {
+        setError('No response from server');
+      } else {
+        setError('Error setting up request');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-gray-50 bg-opacity-50 flex items-center justify-center">
+      <div className="bg-white border border-gray-200 p-6 rounded-lg shadow-md w-full max-w-sm">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4 text-center">Log In</h2>
+        {error && (
+          <div className="mb-4 p-2 bg-red-100 text-red-700 text-sm rounded">
+            {error}
+          </div>
+        )}
+        <form className="space-y-3" onSubmit={handleSubmit}>
+          <input
+            className="border border-gray-300 p-2 w-full rounded text-sm"
+            type="email"
+            name="email"
+            placeholder="Email"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
+          <input
+            className="border border-gray-300 p-2 w-full rounded text-sm"
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            minLength="6"
+          />
+          <button
+            type="submit"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 rounded disabled:bg-blue-400"
+            disabled={isLoading}
+          >
+            {isLoading ? 'Logging in...' : 'Log In'}
+          </button>
+        </form>
+        <button
+          onClick={onClose}
+          className="mt-4 text-sm text-gray-500 hover:underline block mx-auto"
+          disabled={isLoading}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default LoginForm;
